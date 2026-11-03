@@ -937,3 +937,15 @@ cells. Unused frontend fallback workflow definitions were removed; the
 deployed runtime continues to require the live provider and reports failures
 without fabricating content. The rebuilt Quay image is
 `sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4`.
+
+## 2026-11-02 — Private research repository established
+
+The reviewed prototype was published to the private GitHub repository
+`JayDi11a/jupyter-llm` at the initial milestone commit
+`324d188c968c47c7ce05e6c7811d15041b8362e3`. The repository contains the
+Jupyter package, labextension, Figma plugin assets, RHOAI deployment manifests,
+notebooks, research protocol, cadence rubric, and journal. Runtime credentials,
+OpenShift Secrets, `.env` files, dependency directories, caches, and test
+artifacts were excluded. Professor and student collaborators can now be
+invited through GitHub without exposing cluster credentials or the Quay
+runtime secret.
