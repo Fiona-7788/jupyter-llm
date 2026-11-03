@@ -1,0 +1,42 @@
+# Thin RHOAI workbench layer for the AI-first notebook prototype.
+# Build with the exact image URI or digest supplied by the RHOAI cluster:
+#
+#   podman build -f Containerfile.rhoai-cpu -t ai-first-notebook:dev .
+#
+# On a future RHOAI upgrade, override BASE_IMAGE with the newly verified
+# production ImageStream source digest.
+#
+# Verified against the production RHOAI 3.5 cluster on 2026-10-21. This is the
+# ImageStream's canonical source manifest digest. Override BASE_IMAGE when the
+# cluster is upgraded to the 3.6 production image.
+ARG BASE_IMAGE=registry.redhat.io/rhoai/odh-workbench-jupyter-minimal-cpu-py312-rhel9@sha256:4e0c3457dc3d9fd552a367f0d17f838e7021f0b479a0a1f4bfeacb7fda6375e0
+FROM ${BASE_IMAGE}
+
+USER root
+WORKDIR /tmp/ai-first-notebook
+
+COPY pyproject.toml ./
+COPY jupyter_ai_first ./jupyter_ai_first
+COPY notebooks /opt/app-root/share/ai-first-notebook/notebooks
+COPY shared /opt/app-root/share/ai-first-notebook/shared
+COPY labextension/jupyter_ai_first_labextension/labextension /opt/app-root/share/jupyter/labextensions/jupyter-ai-first-labextension
+
+RUN python3 -m pip install --no-cache-dir \
+      ".[notebook,openai]" \
+    && rm -rf /root/.cache/pip /tmp/ai-first-notebook
+
+RUN chown -R 1001:0 /opt/app-root/share/ai-first-notebook \
+    && chmod -R g=u /opt/app-root/share/ai-first-notebook \
+    && chown -R 1001:0 /opt/app-root/share/jupyter/labextensions/jupyter-ai-first-labextension \
+    && chmod -R g=u /opt/app-root/share/jupyter/labextensions/jupyter-ai-first-labextension
+
+# The endpoint is supplied through a Workbench secret or environment setting.
+# No model key is copied into this image.
+ENV AI_FIRST_MODEL_ENDPOINT="" \
+    AI_FIRST_MODEL_NAME="" \
+    JUPYTER_ENABLE_LAB="yes"
+
+# RHOAI's standard workbench user is normally 1001. Override at build time if
+# the selected supported base image documents a different non-root UID.
+ARG NB_UID=1001
+USER ${NB_UID}

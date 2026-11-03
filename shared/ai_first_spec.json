@@ -1,0 +1,38 @@
+{
+  "name": "AI-first Notebook / Exploration",
+  "canvas": {"width": 1440, "height": 1024, "background": "#F8F8FB"},
+  "visual_reference": "shared/figma_reference.json",
+  "sidebar": {
+    "width": 244,
+    "items": ["Overview", "Explorations", "Documentation", "Settings"]
+  },
+  "header": {
+    "eyebrow": "AI-FIRST NOTEBOOK",
+    "title": "Explore your data",
+    "subtitle": "Describe what you want to understand. The notebook will show its plan before it acts."
+  },
+  "prompt": {
+    "label": "What would you like to explore?",
+    "value": "Show me which factors are most related to customer retention.",
+    "detail": "Beginner explanation",
+    "action": "Propose a plan"
+  },
+  "plan": {
+    "status": "PLAN READY FOR REVIEW",
+    "title": "I will compare candidate factors against retention",
+    "steps": [
+      "Inspect the available customer and retention fields.",
+      "Compare relationships using a ranked view.",
+      "Check missing values and note uncertainty.",
+      "Render the strongest patterns with a written explanation."
+    ],
+    "actions": ["Revise plan", "Approve and run"]
+  },
+  "output": {
+    "title": "Your exploration",
+    "cards": [
+      {"title": "Retention by support contacts", "kind": "bar chart"},
+      {"title": "Decision trace", "kind": "documentation"}
+    ]
+  }
+}

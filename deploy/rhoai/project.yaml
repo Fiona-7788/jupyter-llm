@@ -1,0 +1,11 @@
+apiVersion: project.openshift.io/v1
+kind: Project
+metadata:
+  name: ai-first-notebook
+  labels:
+    app.kubernetes.io/part-of: ai-first-notebook
+    app.kubernetes.io/managed-by: codex
+    opendatahub.io/dashboard: "true"
+  annotations:
+    openshift.io/display-name: AI-first Notebook
+    openshift.io/description: RHOAI notebook UI experiment with global prompt and implementation branches

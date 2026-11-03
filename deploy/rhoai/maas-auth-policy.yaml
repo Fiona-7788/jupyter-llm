@@ -1,0 +1,14 @@
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: ai-first-notebook-policy
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/description: Auth policy for the AI-first notebook model
+spec:
+  modelRefs:
+    - name: ai-first-granite-31-8b-lab-v1
+      namespace: ai-first-notebook
+  subjects:
+    users:
+      - JayDi11a

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.DS_Store
+labextension/node_modules/
+labextension/.tmp-jupyterlab-core/
+labextension/.pytest_cache/
+.pytest_cache/
+test-results/
+

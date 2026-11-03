@@ -1,0 +1,10 @@
+{
+  "name": "AI-first Notebook Recovery",
+  "id": "ai-first-notebook-recovery-20261012",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "containsWidget": false,
+  "main": "recovery.js",
+  "documentAccess": "dynamic-page"
+}
+

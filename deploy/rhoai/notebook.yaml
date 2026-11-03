@@ -1,0 +1,103 @@
+apiVersion: kubeflow.org/v1
+kind: Notebook
+metadata:
+  name: ai-first-notebook
+  namespace: ai-first-notebook
+  labels:
+    app: ai-first-notebook
+    app.kubernetes.io/part-of: ai-first-notebook
+    opendatahub.io/dashboard: "true"
+  annotations:
+    notebooks.opendatahub.io/inject-auth: "true"
+    opendatahub.io/hardware-profile-name: default-profile
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
+    opendatahub.io/user: ai-first
+    opendatahub.io/username: ai-first
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: DoesNotExist
+      initContainers:
+        - name: seed-ai-first-notebook
+          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+          command:
+            - sh
+            - -c
+            - >-
+              mkdir -p /mnt/workspace/notebooks /mnt/workspace/shared &&
+              test -f /mnt/workspace/notebooks/ai_first_blank.ipynb ||
+              cp /opt/app-root/share/ai-first-notebook/notebooks/ai_first_blank.ipynb
+              /mnt/workspace/notebooks/ai_first_blank.ipynb &&
+              if test ! -f /mnt/workspace/.ai-first-minimalist-ui-v2; then
+              if test -f /mnt/workspace/notebooks/ai_first_walkthrough.ipynb &&
+              test ! -f /mnt/workspace/notebooks/ai_first_walkthrough_legacy.ipynb;
+              then cp /mnt/workspace/notebooks/ai_first_walkthrough.ipynb
+              /mnt/workspace/notebooks/ai_first_walkthrough_legacy.ipynb; fi &&
+              cp /opt/app-root/share/ai-first-notebook/notebooks/ai_first_walkthrough.ipynb
+              /mnt/workspace/notebooks/ai_first_walkthrough.ipynb &&
+              touch /mnt/workspace/.ai-first-minimalist-ui-v2; fi &&
+              test -f /mnt/workspace/shared/ai_first_spec.json ||
+              cp /opt/app-root/share/ai-first-notebook/shared/ai_first_spec.json
+              /mnt/workspace/shared/ai_first_spec.json
+          volumeMounts:
+            - name: ai-first-notebook-pvc
+              mountPath: /mnt/workspace
+      containers:
+        - name: ai-first-notebook
+          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+          imagePullPolicy: Always
+          env:
+            - name: JUPYTER_IMAGE
+              value: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+            - name: AI_FIRST_MODEL_ENDPOINT
+              value: https://maas.apps.ocp-gb.ibm.redhataicatalyst.com/ai-first-notebook/ai-first-granite-31-8b-lab-v1/v1
+            - name: AI_FIRST_MODEL_NAME
+              value: ai-first-granite-31-8b-lab-v1
+            - name: AI_FIRST_MODEL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-first-model-access
+                  key: api-key
+            - name: AI_FIRST_DISABLE_DETERMINISTIC
+              value: "true"
+            - name: JUPYTER_NOTEBOOK_PORT
+              value: "8888"
+            - name: NOTEBOOK_ARGS
+              value: |-
+                --ServerApp.port=8888
+                --ServerApp.token=''
+                --ServerApp.password=''
+                --ServerApp.base_url=/notebook/ai-first-notebook/ai-first-notebook
+                --ServerApp.default_url=/lab/tree/notebooks/ai_first_blank.ipynb
+                --ServerApp.quit_button=False
+          ports:
+            - name: notebook-port
+              containerPort: 8888
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: ai-first-notebook-pvc
+              mountPath: /opt/app-root/src
+            - name: shm
+              mountPath: /dev/shm
+      imagePullSecrets:
+        - name: quay-push
+      volumes:
+        - name: ai-first-notebook-pvc
+          persistentVolumeClaim:
+            claimName: ai-first-notebook-pvc
+        - name: shm
+          emptyDir:
+            medium: Memory

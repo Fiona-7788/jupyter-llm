@@ -1,0 +1,41 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: ai-first-granite-31-8b-lab-v1
+  namespace: ai-first-notebook
+  labels:
+    app.kubernetes.io/part-of: ai-first-notebook
+    app.kubernetes.io/managed-by: codex
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/genai-asset: "true"
+  annotations:
+    openshift.io/display-name: AI-first Granite 3.1 8B Lab v1
+    opendatahub.io/genai-use-case: LLMs
+    opendatahub.io/model-type: generative
+    opendatahub.io/connections: ai-first-model-registry
+    opendatahub.io/hardware-profile-name: small-inference
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
+spec:
+  model:
+    name: ai-first-granite-31-8b-lab-v1
+    uri: oci://registry.redhat.io/rhelai1/modelcar-granite-3-1-8b-lab-v1:1.4.0
+  replicas: 1
+  router:
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+    route: {}
+    scheduler: {}
+  template:
+    containers:
+      - name: main
+        resources:
+          requests:
+            cpu: "4"
+            memory: 16Gi
+            nvidia.com/gpu: "1"
+          limits:
+            cpu: "4"
+            memory: 16Gi
+            nvidia.com/gpu: "1"

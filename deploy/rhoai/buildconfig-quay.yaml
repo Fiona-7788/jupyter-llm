@@ -1,0 +1,21 @@
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: ai-first-notebook-quay
+  labels:
+    app.kubernetes.io/part-of: ai-first-notebook
+    app.kubernetes.io/component: image-publish
+spec:
+  runPolicy: SerialLatestOnly
+  source:
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile.rhoai-cpu
+  output:
+    to:
+      kind: DockerImage
+      name: quay.io/rh-ee-gtrotman/ai-first-notebook:3.5
+    pushSecret:
+      name: quay-push

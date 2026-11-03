@@ -1,0 +1,11 @@
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: ai-first-granite-31-8b-lab-v1
+  namespace: ai-first-notebook
+  annotations:
+    openshift.io/display-name: AI-first Granite 3.1 8B Lab v1
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: ai-first-granite-31-8b-lab-v1

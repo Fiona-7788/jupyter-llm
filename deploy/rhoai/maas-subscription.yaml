@@ -1,0 +1,18 @@
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: ai-first-notebook
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: AI-first Notebook
+spec:
+  owner:
+    users:
+      - JayDi11a
+  priority: 10
+  modelRefs:
+    - name: ai-first-granite-31-8b-lab-v1
+      namespace: ai-first-notebook
+      tokenRateLimits:
+        - limit: 100000
+          window: 1h
