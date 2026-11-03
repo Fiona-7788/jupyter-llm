@@ -17,11 +17,49 @@ function isExplicitComparisonRequest(request) {
 function isConcreteWorkflowRequest(request) {
     return /\b(build|create|train|implement|pipeline|workflow|model|data[- ]training)\b/i.test(request);
 }
-async function proposeWithNotebookKernel(panel, request) {
+async function notebookKernel(panel, purpose) {
     var _a;
-    const kernel = (_a = panel === null || panel === void 0 ? void 0 : panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
+    if (!panel)
+        throw new Error(`No notebook panel is available for the ${purpose}`);
+    try {
+        await panel.sessionContext.ready;
+    }
+    catch (error) {
+        throw new Error(`Notebook kernel startup failed for the ${purpose}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+    const kernel = (_a = panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
     if (!kernel)
-        throw new Error('No notebook kernel is available for the live model request');
+        throw new Error(`No notebook kernel is available for the ${purpose}`);
+    if (kernel.status === 'dead')
+        throw new Error(`The notebook kernel is not running for the ${purpose}`);
+    return kernel;
+}
+function parseKernelJson(output, purpose) {
+    const text = output.trim();
+    if (!text)
+        throw new Error(`${purpose} returned no JSON response`);
+    const candidates = [text, ...text.split('\n').map(line => line.trim()).filter(Boolean).reverse()];
+    for (const candidate of candidates) {
+        try {
+            return JSON.parse(candidate);
+        }
+        catch (_a) {
+            const start = candidate.indexOf('{');
+            const end = candidate.lastIndexOf('}');
+            if (start >= 0 && end > start) {
+                try {
+                    return JSON.parse(candidate.slice(start, end + 1));
+                }
+                catch (_b) {
+                    // Continue looking for the final complete JSON line.
+                }
+            }
+        }
+    }
+    throw new Error(`${purpose} returned an incomplete JSON response`);
+}
+async function proposeWithNotebookKernel(panel, request) {
+    const kernel = await notebookKernel(panel, 'live model request');
     const code = [
         'from dataclasses import asdict',
         'import json',
@@ -40,7 +78,7 @@ async function proposeWithNotebookKernel(panel, request) {
         }
     };
     await future.done;
-    const payload = JSON.parse(output.trim());
+    const payload = parseKernelJson(output, 'The live planner');
     if (!Array.isArray(payload.workflow) || !payload.workflow.length)
         throw new Error('The live model returned no notebook cells');
     const workflow = payload.workflow.map((cell, index) => {
@@ -85,10 +123,7 @@ async function proposeWithNotebookKernel(panel, request) {
     return { workflow, decisionPoint, branches };
 }
 async function generateCellWithNotebookKernel(panel, request, cell, priorCellIds) {
-    var _a;
-    const kernel = (_a = panel === null || panel === void 0 ? void 0 : panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
-    if (!kernel)
-        throw new Error('No notebook kernel is available for the localized cell agent');
+    const kernel = await notebookKernel(panel, 'localized cell agent');
     const cellPayload = {
         id: cell.id,
         title: cell.title,
@@ -126,7 +161,9 @@ async function generateCellWithNotebookKernel(panel, request, cell, priorCellIds
             future.done,
             new Promise((_resolve, reject) => window.setTimeout(() => reject(new Error('Localized cell agent timed out')), 30000))
         ]);
-        const payload = JSON.parse(output.trim());
+        if (kernelError)
+            throw new Error(kernelError);
+        const payload = parseKernelJson(output, 'The localized cell agent');
         if (!payload.code || typeof payload.code !== 'string')
             throw new Error('The localized cell agent returned no executable code');
         return { ...cell, code: payload.code, agent_role: payload.agent_role || cell.agent_role };
@@ -136,10 +173,7 @@ async function generateCellWithNotebookKernel(panel, request, cell, priorCellIds
     }
 }
 async function converseWithNotebookKernel(panel, request) {
-    var _a;
-    const kernel = (_a = panel === null || panel === void 0 ? void 0 : panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
-    if (!kernel)
-        throw new Error('No notebook kernel is available for the live model request');
+    const kernel = await notebookKernel(panel, 'live model request');
     const code = [
         'import json',
         'from jupyter_ai_first.providers import build_provider',
@@ -163,7 +197,9 @@ async function converseWithNotebookKernel(panel, request) {
             future.done,
             new Promise((_resolve, reject) => window.setTimeout(() => reject(new Error('Supervisor timed out')), 15000))
         ]);
-        const parsed = JSON.parse(output.trim());
+        if (kernelError)
+            throw new Error(kernelError);
+        const parsed = parseKernelJson(output, 'The global supervisor');
         if (!['conversation', 'clarification', 'plan'].includes(parsed.kind))
             throw new Error('Invalid supervisory turn');
         return {
@@ -304,10 +340,7 @@ function writeBranchCells(panel, branches) {
     return specs;
 }
 async function respondWithNotebookKernel(panel, spec, question) {
-    var _a;
-    const kernel = (_a = panel === null || panel === void 0 ? void 0 : panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
-    if (!kernel)
-        throw new Error('No notebook kernel is available for the cell agent');
+    const kernel = await notebookKernel(panel, 'cell agent');
     const code = [
         'import json',
         'from jupyter_ai_first.providers import build_provider',
@@ -331,7 +364,9 @@ async function respondWithNotebookKernel(panel, spec, question) {
             future.done,
             new Promise((_resolve, reject) => window.setTimeout(() => reject(new Error('Cell agent timed out')), 15000))
         ]);
-        const payload = JSON.parse(output.trim());
+        if (kernelError)
+            throw new Error(kernelError);
+        const payload = parseKernelJson(output, 'The cell agent');
         if (!payload.response)
             throw new Error('The live cell agent returned no response');
         return String(payload.response);
@@ -341,10 +376,7 @@ async function respondWithNotebookKernel(panel, spec, question) {
     }
 }
 async function executeBranchesInParallel(panel, branches) {
-    var _a;
-    const kernel = (_a = panel === null || panel === void 0 ? void 0 : panel.sessionContext.session) === null || _a === void 0 ? void 0 : _a.kernel;
-    if (!kernel)
-        throw new Error('No notebook kernel is available for branch execution');
+    const kernel = await notebookKernel(panel, 'branch execution');
     const payload = branches.map((branch, index) => {
         var _a;
         return ({
@@ -401,7 +433,7 @@ async function executeBranchesInParallel(panel, branches) {
         ]);
         if (kernelError)
             throw new Error(kernelError);
-        const result = JSON.parse(output.trim().split('\n').filter(Boolean).pop() || '{}');
+        const result = parseKernelJson(output, 'Parallel branch execution');
         return `${result.branch_count || branches.length} isolated branch kernels completed: ${(result.completed || []).join(', ')}.`;
     }
     catch (error) {

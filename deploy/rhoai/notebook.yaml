@@ -25,7 +25,7 @@ spec:
                     operator: DoesNotExist
       initContainers:
         - name: seed-ai-first-notebook
-          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:5873e5ef0bf18698b0b0354a1b01c209cab911a628c6ec70b1e22a8146885e46
           command:
             - sh
             - -c
@@ -50,11 +50,11 @@ spec:
               mountPath: /mnt/workspace
       containers:
         - name: ai-first-notebook
-          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+          image: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:5873e5ef0bf18698b0b0354a1b01c209cab911a628c6ec70b1e22a8146885e46
           imagePullPolicy: Always
           env:
             - name: JUPYTER_IMAGE
-              value: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:bb27e70a51b008b0fcc37a622adcf7a76044322369e1ed7c877d4e3b61f9f5e4
+              value: quay.io/rh-ee-gtrotman/ai-first-notebook@sha256:5873e5ef0bf18698b0b0354a1b01c209cab911a628c6ec70b1e22a8146885e46
             - name: AI_FIRST_MODEL_ENDPOINT
               value: https://maas.apps.ocp-gb.ibm.redhataicatalyst.com/ai-first-notebook/ai-first-granite-31-8b-lab-v1/v1
             - name: AI_FIRST_MODEL_NAME

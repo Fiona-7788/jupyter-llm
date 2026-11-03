@@ -949,3 +949,14 @@ OpenShift Secrets, `.env` files, dependency directories, caches, and test
 artifacts were excluded. Professor and student collaborators can now be
 invited through GitHub without exposing cluster credentials or the Quay
 runtime secret.
+
+## 2026-11-03 — Kernel-response boundary hardening
+
+The live notebook surfaced a raw `Unexpected end of JSON input` message when
+the kernel returned no complete provider payload. The controller now waits for
+the notebook session to be ready, captures kernel errors before parsing, and
+reports explicit no-response or incomplete-response states. This preserves
+the no-mutation safety boundary while making provider and kernel failures
+diagnosable. The local TypeScript build and 18-test suite pass. The corrected
+Quay image is pinned to
+`sha256:5873e5ef0bf18698b0b0354a1b01c209cab911a628c6ec70b1e22a8146885e46`.
