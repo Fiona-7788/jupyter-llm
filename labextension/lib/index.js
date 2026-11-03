@@ -172,6 +172,55 @@ async function generateCellWithNotebookKernel(panel, request, cell, priorCellIds
         throw new Error(kernelError || (error instanceof Error ? error.message : 'The localized cell agent did not return a response'));
     }
 }
+async function refineCellWithNotebookKernel(panel, request, spec, currentCode, priorCellIds) {
+    const kernel = await notebookKernel(panel, 'cell refinement');
+    const cellPayload = {
+        id: spec.id,
+        title: spec.title,
+        purpose: spec.purpose,
+        code: currentCode,
+        agent_role: spec.agent_role,
+        inputs: spec.inputs,
+        outputs: spec.outputs,
+        reports_to: spec.reports_to
+    };
+    const code = [
+        'from dataclasses import asdict',
+        'import json',
+        'from jupyter_ai_first.branches import GeneratedCell',
+        'from jupyter_ai_first.providers import build_provider',
+        `cell = GeneratedCell(**json.loads(${JSON.stringify(JSON.stringify(cellPayload))}))`,
+        `revision = build_provider().refine_cell(request=${JSON.stringify(request)}, cell=cell, current_code=${JSON.stringify(currentCode)}, prior_cell_ids=${JSON.stringify(priorCellIds)})`,
+        'print(json.dumps(asdict(revision)))'
+    ].join('\n');
+    let output = '';
+    let kernelError = '';
+    const future = kernel.requestExecute({ code });
+    future.onIOPub = (message) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h;
+        if (((_a = message.header) === null || _a === void 0 ? void 0 : _a.msg_type) === 'stream')
+            output += ((_b = message.content) === null || _b === void 0 ? void 0 : _b.text) || '';
+        if (((_c = message.header) === null || _c === void 0 ? void 0 : _c.msg_type) === 'execute_result')
+            output += ((_e = (_d = message.content) === null || _d === void 0 ? void 0 : _d.data) === null || _e === void 0 ? void 0 : _e['text/plain']) || '';
+        if (((_f = message.header) === null || _f === void 0 ? void 0 : _f.msg_type) === 'error')
+            kernelError = `${((_g = message.content) === null || _g === void 0 ? void 0 : _g.ename) || 'Kernel error'}: ${((_h = message.content) === null || _h === void 0 ? void 0 : _h.evalue) || ''}`;
+    };
+    try {
+        await Promise.race([
+            future.done,
+            new Promise((_resolve, reject) => window.setTimeout(() => reject(new Error('Cell refinement timed out')), 30000))
+        ]);
+        if (kernelError)
+            throw new Error(kernelError);
+        const payload = parseKernelJson(output, 'The localized cell refinement');
+        if (!payload.code || typeof payload.code !== 'string')
+            throw new Error('The localized cell refinement returned no code');
+        return { code: payload.code, summary: String(payload.summary || 'Revision proposed for review.') };
+    }
+    catch (error) {
+        throw new Error(kernelError || (error instanceof Error ? error.message : 'The localized cell refinement did not return a response'));
+    }
+}
 async function converseWithNotebookKernel(panel, request) {
     const kernel = await notebookKernel(panel, 'live model request');
     const code = [
@@ -463,12 +512,20 @@ function decorateNotebookCells(panel, specs, onActivity, onBranchRequest) {
         }, String(value.id || `cell-companion-${index + 1}`));
     };
     codeCells.forEach((cell, index) => {
+        var _a;
         // Metadata is the source of truth for generated cells. Cells authored by
         // the notebook user receive the same generic companion, but are never
         // mislabeled with a specialist from a different generated sequence.
         const spec = metadataFor(index) || genericCellAgentSpec(`cell-companion-${index + 1}`, index);
         if (!spec || cell.querySelector('.aif-cell-agent-bar'))
             return;
+        const codeModel = (_a = codeWidgets[index]) === null || _a === void 0 ? void 0 : _a.model;
+        const priorCellIds = codeWidgets.slice(0, index).map((widget, priorIndex) => {
+            var _a;
+            const metadata = (_a = widget === null || widget === void 0 ? void 0 : widget.model) === null || _a === void 0 ? void 0 : _a.metadata;
+            const value = typeof (metadata === null || metadata === void 0 ? void 0 : metadata.get) === 'function' ? metadata.get('aif') : metadata === null || metadata === void 0 ? void 0 : metadata.aif;
+            return value && typeof value === 'object' && value.id ? String(value.id) : `cell-${priorIndex + 1}`;
+        });
         cell.classList.add('aif-agent-cell');
         const bar = html('div', 'aif-cell-agent-bar');
         const toggle = html('button', 'aif-cell-agent-toggle', 'ASK LLM ABOUT CELL');
@@ -481,9 +538,12 @@ function decorateNotebookCells(panel, specs, onActivity, onBranchRequest) {
         const controls = html('div', 'aif-cell-agent-controls');
         const question = document.createElement('input');
         question.className = 'aif-cell-agent-input';
-        question.placeholder = 'Ask this cell agent…';
+        question.placeholder = 'Ask or refine this cell…';
         question.setAttribute('aria-label', `Ask ${spec.agent_role}`);
         const ask = html('button', 'aif-cell-agent-ask', 'ASK AGENT');
+        ask.type = 'button';
+        const refine = html('button', 'aif-cell-agent-refine', 'REFINE CELL');
+        refine.type = 'button';
         const branch = html('button', 'aif-cell-agent-branch', 'CREATE EXPERIMENT BRANCHES');
         branch.type = 'button';
         branch.hidden = !onBranchRequest;
@@ -491,6 +551,18 @@ function decorateNotebookCells(panel, specs, onActivity, onBranchRequest) {
         response.hidden = true;
         const agentPanel = html('div', 'aif-cell-agent-panel');
         agentPanel.hidden = true;
+        const revision = html('div', 'aif-cell-agent-revision');
+        revision.hidden = true;
+        const revisionSummary = html('div', 'aif-cell-agent-revision-summary');
+        const revisionPreview = html('pre', 'aif-cell-agent-revision-preview');
+        const revisionControls = html('div', 'aif-cell-agent-revision-controls');
+        const applyRevision = html('button', 'aif-cell-agent-apply', 'APPLY REVISION');
+        const discardRevision = html('button', 'aif-cell-agent-discard', 'DISCARD');
+        applyRevision.type = 'button';
+        discardRevision.type = 'button';
+        revisionControls.append(applyRevision, discardRevision);
+        revision.append(revisionSummary, revisionPreview, revisionControls);
+        let pendingRevision = null;
         const askQuestion = async () => {
             const text = question.value.trim() || `Explain what ${spec.title.toLowerCase()} is doing.`;
             state.textContent = 'THINKING';
@@ -515,7 +587,68 @@ function decorateNotebookCells(panel, specs, onActivity, onBranchRequest) {
                 ask.disabled = false;
             }
         };
+        const refineCell = async () => {
+            var _a, _b;
+            const text = question.value.trim() || 'Improve this cell while preserving its purpose, inputs, outputs, and notebook-native behavior.';
+            const currentCode = ((_b = (_a = codeModel === null || codeModel === void 0 ? void 0 : codeModel.sharedModel) === null || _a === void 0 ? void 0 : _a.getSource) === null || _b === void 0 ? void 0 : _b.call(_a)) || '';
+            if (!currentCode.trim()) {
+                response.hidden = false;
+                response.textContent = 'This native cell has no code to refine yet.';
+                state.textContent = 'READY';
+                return;
+            }
+            state.textContent = 'THINKING';
+            ask.disabled = true;
+            refine.disabled = true;
+            agentPanel.hidden = false;
+            toggle.textContent = 'HIDE CELL AGENT';
+            response.hidden = false;
+            response.textContent = `${spec.agent_role} is reviewing this cell…`;
+            revision.hidden = true;
+            onActivity(`Global supervisor ↔ ${spec.agent_role}: review requested for ${spec.title}`);
+            try {
+                pendingRevision = await refineCellWithNotebookKernel(panel, text, spec, currentCode, priorCellIds);
+                revisionSummary.textContent = pendingRevision.summary;
+                revisionPreview.textContent = pendingRevision.code;
+                revision.hidden = false;
+                response.textContent = 'Revision proposed. Review the code below; the native cell is unchanged until you apply it.';
+                state.textContent = 'REVIEW';
+                onActivity(`${spec.agent_role} → Global supervisor: revision ready for approval in ${spec.title}`);
+            }
+            catch (error) {
+                pendingRevision = null;
+                response.textContent = `Cell revision unavailable. The current cell is unchanged${error instanceof Error ? `: ${error.message}` : '.'}`;
+                state.textContent = 'UNAVAILABLE';
+                onActivity(`${spec.agent_role} → Global supervisor: revision was not returned for ${spec.title}`);
+            }
+            finally {
+                ask.disabled = false;
+                refine.disabled = false;
+            }
+        };
+        applyRevision.addEventListener('click', () => {
+            var _a;
+            if (!pendingRevision || !((_a = codeModel === null || codeModel === void 0 ? void 0 : codeModel.sharedModel) === null || _a === void 0 ? void 0 : _a.setSource))
+                return;
+            codeModel.sharedModel.setSource(pendingRevision.code);
+            void (panel === null || panel === void 0 ? void 0 : panel.context.save());
+            response.hidden = false;
+            response.textContent = 'Revision applied to this native Jupyter cell. Run it to verify the result.';
+            revision.hidden = true;
+            state.textContent = 'APPLIED';
+            onActivity(`${spec.agent_role} → Global supervisor: approved revision applied to ${spec.title}`);
+            pendingRevision = null;
+        });
+        discardRevision.addEventListener('click', () => {
+            pendingRevision = null;
+            revision.hidden = true;
+            response.hidden = false;
+            response.textContent = 'Revision discarded. The current cell remains unchanged.';
+            state.textContent = 'READY';
+            onActivity(`${spec.agent_role} → Global supervisor: proposed revision discarded for ${spec.title}`);
+        });
         ask.addEventListener('click', () => void askQuestion());
+        refine.addEventListener('click', () => void refineCell());
         branch.addEventListener('click', () => onBranchRequest === null || onBranchRequest === void 0 ? void 0 : onBranchRequest(spec));
         question.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
@@ -523,8 +656,8 @@ function decorateNotebookCells(panel, specs, onActivity, onBranchRequest) {
                 void askQuestion();
             }
         });
-        controls.append(question, ask, branch);
-        agentPanel.append(header, contract, controls, response);
+        controls.append(question, ask, refine, branch);
+        agentPanel.append(header, contract, controls, response, revision);
         bar.append(toggle, agentPanel);
         // Anchor the companion to the cell root. Anchoring it to the input
         // wrapper makes the control inherit editor-specific geometry and can

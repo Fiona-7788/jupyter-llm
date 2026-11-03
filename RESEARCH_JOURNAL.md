@@ -960,3 +960,22 @@ the no-mutation safety boundary while making provider and kernel failures
 diagnosable. The local TypeScript build and 18-test suite pass. The corrected
 Quay image is pinned to
 `sha256:5873e5ef0bf18698b0b0354a1b01c209cab911a628c6ec70b1e22a8146885e46`.
+
+## 2026-11-03 — Reviewable localized cell refinement
+
+The cell companion now has a distinct refinement path. A localized cell agent
+receives the current native cell source, its declared purpose, inputs, outputs,
+and prior-cell context, then returns a proposed revision and short summary.
+The proposal is rendered inside that cell for review; the native Jupyter source
+is unchanged until the user explicitly selects **APPLY REVISION**. **DISCARD**
+leaves the cell unchanged. The global supervisor remains responsible for
+workflow order, dependencies, and approval, while the localized agent is
+confined to its own cell.
+
+The companion controls were resized and made wrapping/width-bounded so the
+agent remains inside the cell rather than hanging between cells or outside the
+notebook canvas. The provider validates proposed Python syntax and the cell's
+declared contract before a revision can reach the review surface. Local build
+and tests pass with 19 tests. The live workbench image is pinned to Quay
+digest
+`sha256:7e3629020106053f8a4b751310e9eeefc4060914b93c407c99124ffcb804550a`.

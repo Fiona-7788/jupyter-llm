@@ -3,7 +3,7 @@ import unittest
 from jupyter_ai_first.execution import ExecutionResult, KernelContext
 from jupyter_ai_first.branches import BranchExperiment, GeneratedCell, ImplementationBranch
 from jupyter_ai_first.mvc import BranchNotebookModel
-from jupyter_ai_first.providers import DeterministicProvider, _experiment_from_payload, default_decision_point, default_workflow, validate_workflow
+from jupyter_ai_first.providers import CellRevision, DeterministicProvider, _experiment_from_payload, default_decision_point, default_workflow, validate_workflow
 
 
 class BranchNotebookModelTests(unittest.TestCase):
@@ -282,6 +282,26 @@ class BranchNotebookModelTests(unittest.TestCase):
 
         self.assertFalse(validation.valid)
         self.assertIn("chart_source", " ".join(validation.errors))
+
+    def test_deterministic_cell_revision_preserves_current_code(self):
+        cell = GeneratedCell(
+            id="inspect",
+            title="Inspect data",
+            purpose="Inspect the existing notebook data.",
+            code="result = 1",
+            outputs=["result"],
+        )
+
+        revision = DeterministicProvider().refine_cell(
+            request="Make this cell clearer",
+            cell=cell,
+            current_code="result = 2",
+            prior_cell_ids=[],
+        )
+
+        self.assertIsInstance(revision, CellRevision)
+        self.assertEqual(revision.code, "result = 2")
+        self.assertIn("control provider", revision.summary)
 
 
 if __name__ == "__main__":

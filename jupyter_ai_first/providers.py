@@ -58,6 +58,14 @@ class ConversationResponse:
 
 
 @dataclass(frozen=True)
+class CellRevision:
+    """A localized cell-agent proposal awaiting user approval."""
+
+    code: str
+    summary: str
+
+
+@dataclass(frozen=True)
 class WorkflowValidation:
     """Static notebook checks applied before cells reach a kernel."""
 
@@ -172,6 +180,16 @@ class LLMProvider(Protocol):
         cell: GeneratedCell,
         prior_cell_ids: list[str],
     ) -> GeneratedCell:
+        ...
+
+    def refine_cell(
+        self,
+        *,
+        request: str,
+        cell: GeneratedCell,
+        current_code: str,
+        prior_cell_ids: list[str],
+    ) -> CellRevision:
         ...
 
     def respond_to_cell(
@@ -452,6 +470,21 @@ class DeterministicProvider:
 
         return cell
 
+    def refine_cell(
+        self,
+        *,
+        request: str,
+        cell: GeneratedCell,
+        current_code: str,
+        prior_cell_ids: list[str],
+    ) -> CellRevision:
+        """Keep the deterministic control condition unchanged."""
+
+        return CellRevision(
+            code=current_code,
+            summary="The control provider does not propose a code revision.",
+        )
+
 
 class OpenAICompatibleProvider:
     """Structured proposal adapter for an OpenAI-compatible endpoint."""
@@ -698,6 +731,82 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
             inputs=list(cell.inputs),
             outputs=list(cell.outputs),
             reports_to=cell.reports_to,
+        )
+
+    def refine_cell(
+        self,
+        *,
+        request: str,
+        cell: GeneratedCell,
+        current_code: str,
+        prior_cell_ids: list[str],
+    ) -> CellRevision:
+        """Ask the localized agent for a reviewable revision to one cell."""
+
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are the localized {cell.agent_role} inside one Jupyter cell. "
+                        "The global supervisor owns workflow order, dependencies, and approval. "
+                        "You may revise only this cell. Return only valid JSON with exactly "
+                        "a code string and a short summary. Preserve the cell's purpose, "
+                        "declared inputs, declared outputs, and prior-cell dependencies. "
+                        "Use only current notebook variables or prior cells. Do not download "
+                        "data, read files, install packages, or pretend to execute code."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Global request: {request}\n"
+                        f"Cell id: {cell.id}\n"
+                        f"Cell title: {cell.title}\n"
+                        f"Cell purpose: {cell.purpose}\n"
+                        f"Inputs: {', '.join(cell.inputs) or 'current notebook context'}\n"
+                        f"Outputs: {', '.join(cell.outputs) or 'cell result'}\n"
+                        f"Prior cells: {', '.join(prior_cell_ids) or 'none'}\n"
+                        f"Current code:\n{current_code}\n\n"
+                        f"Requested refinement: {request}"
+                    ),
+                },
+            ],
+            response_format={"type": "json_object"},
+            temperature=0,
+        )
+        payload = _parse_json_payload(response.choices[0].message.content or "{}")
+        code = payload.get("code")
+        if not isinstance(code, str) or not code.strip():
+            raise ProviderError("The localized cell agent returned no revised code")
+        try:
+            ast.parse(code, mode="exec")
+        except SyntaxError as error:
+            raise ProviderError(f"The localized cell agent returned invalid Python: {error.msg}") from error
+        revised_cell = GeneratedCell(
+            id=cell.id,
+            title=cell.title,
+            purpose=cell.purpose,
+            code=code.strip(),
+            depends_on=list(cell.depends_on),
+            agent_role=cell.agent_role,
+            inputs=list(cell.inputs),
+            outputs=list(cell.outputs),
+            reports_to=cell.reports_to,
+        )
+        validation = validate_workflow(
+            [revised_cell],
+            context_names=tuple(value for value in cell.inputs if value.isidentifier()),
+        )
+        if not validation.valid:
+            raise ProviderError(
+                "The localized cell revision failed its contract: "
+                + "; ".join(validation.errors)
+            )
+        return CellRevision(
+            code=revised_cell.code,
+            summary=str(payload.get("summary") or "The localized agent proposed a revision for review."),
         )
 
 
