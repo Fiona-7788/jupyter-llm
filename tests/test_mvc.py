@@ -3,7 +3,7 @@ import unittest
 from jupyter_ai_first.execution import ExecutionResult, KernelContext
 from jupyter_ai_first.branches import BranchExperiment, GeneratedCell, ImplementationBranch
 from jupyter_ai_first.mvc import BranchNotebookModel
-from jupyter_ai_first.providers import CellRevision, DeterministicProvider, _experiment_from_payload, default_decision_point, default_workflow, validate_workflow
+from jupyter_ai_first.providers import CellRevision, DeterministicProvider, OpenAICompatibleProvider, _experiment_from_payload, default_decision_point, default_workflow, validate_workflow
 
 
 class BranchNotebookModelTests(unittest.TestCase):
@@ -206,7 +206,7 @@ class BranchNotebookModelTests(unittest.TestCase):
         fork.cells[0].title = "Changed only in fork"
         self.assertNotEqual(fork.cells[0].title, model.experiment.branches[0].cells[0].title)
 
-    def test_provider_normalizes_simple_granite_branch_shape(self):
+    def test_provider_normalizes_alternate_branch_shape(self):
         experiment = _experiment_from_payload(
             "Compare retention",
             {
@@ -219,6 +219,32 @@ class BranchNotebookModelTests(unittest.TestCase):
         self.assertEqual([branch.label for branch in experiment.branches], ["Baseline", "Alternative"])
         self.assertEqual(experiment.branches[0].cells[0].title, "Retention factor")
         self.assertEqual(experiment.branches[0].cells[0].code, "result = 1.5")
+
+    def test_openai_compatible_provider_retries_without_json_mode(self):
+        class FakeCompletions:
+            def __init__(self):
+                self.calls = []
+
+            def create(self, **kwargs):
+                self.calls.append(kwargs)
+                if "response_format" in kwargs:
+                    raise RuntimeError("response_format json_object is unsupported")
+                return {"ok": True}
+
+        class FakeClient:
+            def __init__(self):
+                self.chat = type("Chat", (), {"completions": FakeCompletions()})()
+
+        provider = OpenAICompatibleProvider.__new__(OpenAICompatibleProvider)
+        provider.client = FakeClient()
+        provider.model = "portable-test-model"
+        provider.json_mode = "auto"
+
+        result = provider._chat_completion(messages=[{"role": "user", "content": "hello"}], structured=True)
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(len(provider.client.chat.completions.calls), 2)
+        self.assertNotIn("response_format", provider.client.chat.completions.calls[-1])
 
     def test_default_proposal_has_sequential_workflow_before_decision(self):
         model = BranchNotebookModel()

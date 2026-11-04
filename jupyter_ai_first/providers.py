@@ -501,13 +501,50 @@ class OpenAICompatibleProvider:
             options["base_url"] = base_url
         self.client = OpenAI(**options)
         self.model = model
+        self.json_mode = os.getenv("AI_FIRST_JSON_MODE", "auto").lower()
+
+    def _chat_completion(self, *, messages: list[dict[str, str]], structured: bool = False) -> Any:
+        """Call a compatible chat endpoint while tolerating limited JSON support.
+
+        ``auto`` asks for JSON mode first, then retries without the optional
+        ``response_format`` parameter when an endpoint explicitly rejects it.
+        The prompts still require JSON and the parser remains the final
+        contract check, so this does not weaken provider validation.
+        Set ``AI_FIRST_JSON_MODE=off`` for endpoints known not to implement
+        structured-output hints.
+        """
+
+        options: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0,
+        }
+        requested_json = structured and self.json_mode != "off"
+        if requested_json:
+            options["response_format"] = {"type": "json_object"}
+        try:
+            return self.client.chat.completions.create(**options)
+        except Exception as error:
+            message = str(error).lower()
+            json_capability_error = any(
+                marker in message
+                for marker in (
+                    "response_format",
+                    "json_object",
+                    "structured output",
+                    "unsupported parameter",
+                )
+            )
+            if not requested_json or self.json_mode != "auto" or not json_capability_error:
+                raise
+            options.pop("response_format", None)
+            return self.client.chat.completions.create(**options)
 
     def converse(self, request: str) -> ConversationResponse:
         """Ask the supervisory model for a non-mutating conversational turn."""
 
         started = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
+        response = self._chat_completion(
             messages=[
                 {
                     "role": "system",
@@ -531,8 +568,7 @@ class OpenAICompatibleProvider:
                 },
                 {"role": "user", "content": request},
             ],
-            response_format={"type": "json_object"},
-            temperature=0,
+            structured=True,
         )
         payload = _parse_json_payload(response.choices[0].message.content or "{}")
         kind = str(payload.get("kind") or "clarification")
@@ -592,8 +628,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
 """.strip()
         for attempt in range(2):
             try:
-                response = self.client.chat.completions.create(
-                    model=self.model,
+                response = self._chat_completion(
                     messages=[
                         {
                             "role": "system",
@@ -601,8 +636,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
                         },
                         {"role": "user", "content": prompt},
                     ],
-                    response_format={"type": "json_object"},
-                    temperature=0,
+                    structured=True,
                 )
                 output_text = response.choices[0].message.content or ""
                 payload = _parse_json_payload(output_text)
@@ -653,8 +687,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
         outputs: list[str],
         question: str,
     ) -> str:
-        response = self.client.chat.completions.create(
-            model=self.model,
+        response = self._chat_completion(
             messages=[
                 {
                     "role": "system",
@@ -674,7 +707,6 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
                     ),
                 },
             ],
-            temperature=0,
         )
         return (response.choices[0].message.content or "The cell agent returned no text.").strip()
 
@@ -687,8 +719,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
     ) -> GeneratedCell:
         """Have the localized cell agent author only its own executable cell."""
 
-        response = self.client.chat.completions.create(
-            model=self.model,
+        response = self._chat_completion(
             messages=[
                 {
                     "role": "system",
@@ -714,8 +745,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
                     ),
                 },
             ],
-            response_format={"type": "json_object"},
-            temperature=0,
+            structured=True,
         )
         payload = _parse_json_payload(response.choices[0].message.content or "{}")
         code = payload.get("code")
@@ -743,8 +773,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
     ) -> CellRevision:
         """Ask the localized agent for a reviewable revision to one cell."""
 
-        response = self.client.chat.completions.create(
-            model=self.model,
+        response = self._chat_completion(
             messages=[
                 {
                     "role": "system",
@@ -773,8 +802,7 @@ Prefer multiple small cells with explicit dependencies over one opaque cell.
                     ),
                 },
             ],
-            response_format={"type": "json_object"},
-            temperature=0,
+            structured=True,
         )
         payload = _parse_json_payload(response.choices[0].message.content or "{}")
         code = payload.get("code")

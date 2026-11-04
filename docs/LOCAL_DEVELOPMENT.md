@@ -53,6 +53,14 @@ export AI_FIRST_MODEL_API_KEY='your-local-or-runtime-key'
 make local-live
 ```
 
+The portability contract is intentionally small: the endpoint must accept a
+chat-completions request, the configured model name, and the notebook's text
+and JSON prompts. `AI_FIRST_JSON_MODE=auto` requests native JSON mode when
+available and retries without that optional hint when an otherwise compatible
+endpoint rejects it. Set `AI_FIRST_JSON_MODE=off` for a server that does not
+recognize the parameter. The provider still parses and validates every
+structured response before the notebook can change.
+
 For a local model server, the endpoint can point to its localhost URL. For the
 RHOAI experiment, use the endpoint and runtime credential supplied by the
 cluster administrator. The local code path is the same provider contract; only

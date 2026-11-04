@@ -997,3 +997,23 @@ visible no-mutation state. This separates contribution and interaction
 evaluation from cluster access while preserving the same code path for the
 deployed condition. The local workflow is documented in
 `docs/LOCAL_DEVELOPMENT.md`.
+
+## 2026-11-04 — Model portability boundary
+
+Granite is now explicitly treated as one deployment condition rather than a
+notebook dependency. The View, Controller, workflow contracts, cell
+refinement, validation, and branch model remain provider-independent. The
+runtime model is selected through `AI_FIRST_MODEL_ENDPOINT`,
+`AI_FIRST_MODEL_NAME`, and the injected credential.
+
+The OpenAI-compatible adapter now supports endpoints that reject the optional
+`response_format={"type": "json_object"}` hint: in `auto` mode it retries the
+same prompt without that hint and still requires the provider parser and
+workflow/cell validators to accept the response. `AI_FIRST_JSON_MODE=off` is
+available for endpoints known not to support the parameter. The research
+evaluation should hold the prompt suite and notebook context constant while
+comparing conversational compliance, one-cell planning, contract validity,
+refinement safety, latency, and branch quality across models. The local and
+RHOAI provider paths now share this boundary; the live image update is pinned
+to Quay digest
+`sha256:85a284b64f6aac5082745735111bebf6b63f2697d515546ed55ff4ba5e351f7a`.

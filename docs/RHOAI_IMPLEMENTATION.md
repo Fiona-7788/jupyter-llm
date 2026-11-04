@@ -66,7 +66,8 @@ The MaaS gateway requires an approved OpenShift identity or an `sk-oai-*` API
 key; credentials must be injected through a namespace Secret or RHOAI
 connection, never committed to this repository.
 
-The provider boundary maps directly to this service:
+The provider boundary maps directly to this service, but does not depend on
+Granite-specific code:
 
 ```text
 AI_FIRST_MODEL_ENDPOINT=https://maas.apps.ocp-gb.ibm.redhataicatalyst.com/ai-first-notebook/ai-first-granite-31-8b-lab-v1/v1
@@ -119,6 +120,22 @@ AI_FIRST_MODEL_API_KEY=<workbench-secret-or-token>
 
 The endpoint is optional during local prototyping. Without it, the deterministic
 mock path remains available for Figma and interaction studies.
+
+## Model portability evaluation
+
+Granite is the current RHOAI deployment condition, not the notebook's model
+contract. The UI, controller, cell contract, workflow validation, and branch
+model are provider-independent. A second model can be evaluated by changing
+only `AI_FIRST_MODEL_ENDPOINT`, `AI_FIRST_MODEL_NAME`, and the runtime
+credential, provided the endpoint supports chat completions and can return the
+required JSON objects. The adapter automatically retries without the optional
+JSON-mode request when a compatible endpoint rejects `response_format`.
+
+Each candidate model should be evaluated against the same prompt suite and
+notebook context, recording conversational compliance, valid one-cell plans,
+cell-contract validity, refinement safety, latency, and branch-proposal
+quality. A model that cannot satisfy the structured provider contract should be
+added through a provider adapter rather than changing the notebook View.
 
 ## Decision gate for an accelerator image
 
