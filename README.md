@@ -24,12 +24,20 @@ In Figma Desktop, import the development plugin from `figma-plugin/manifest.json
 
 Rendered experiment artifacts are placed on a dedicated Figma page named `AI-first / Experiment`, so the existing team-library page remains unchanged. **Render in Figma** creates the four overview alternatives; **Render storyboards** creates the five-step, click-through workflows for each alternative.
 
-For the notebook prototype, install the local package in the Python environment used by Jupyter. Open the blank entry condition first:
+For contributors, the complete notebook interaction can be tested locally
+without OpenShift, Quay, or model credentials. The local control condition
+uses the same JupyterLab extension and native-cell surface:
 
 ```bash
-python3 -m pip install -e .
-jupyter lab notebooks/ai_first_blank.ipynb
+make local-setup
+make test
+make local
 ```
+
+See [Local development](docs/LOCAL_DEVELOPMENT.md) for the deterministic
+control condition, optional OpenAI-compatible endpoint, extension rebuild loop,
+and contributor boundaries. OpenShift is required only for RHOAI image,
+inference-route, and deployed end-to-end validation.
 
 ## Figma REST API integration
 
@@ -96,10 +104,11 @@ uses the RHOAI 3.5 **Jupyter | Minimal | CPU | Python 3.12** image verified in
 
 ## Operating model
 
-`jupyter-llm` is the canonical workspace for the prototype. OpenShift AI is
-the implementation and testing environment; local execution is limited to
-static checks and authoring support, not a substitute deployment. The current
-research condition is the minimalist global-prompt storyboard: the prompt
-materializes inspectable cell branches, followed by explicit approval,
-selection, and fork actions. GitHub publication is milestone-based and manual;
-the project is not pushed automatically.
+`jupyter-llm` is the canonical workspace for the prototype. Local execution is
+a supported deterministic control condition for contributor development and
+interaction evaluation. OpenShift AI is the deployment and live-provider
+validation environment. The current research condition is the minimalist
+global-prompt storyboard: the prompt materializes inspectable cells one at a
+time, followed by explicit approval, localized refinement, selection, and fork
+actions. GitHub publication is milestone-based and manual; the project is not
+pushed automatically.

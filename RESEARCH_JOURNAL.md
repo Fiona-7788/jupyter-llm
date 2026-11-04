@@ -979,3 +979,21 @@ declared contract before a revision can reach the review surface. Local build
 and tests pass with 19 tests. The live workbench image is pinned to Quay
 digest
 `sha256:7e3629020106053f8a4b751310e9eeefc4060914b93c407c99124ffcb804550a`.
+
+## 2026-11-04 — Local contributor condition
+
+The project now supports a contributor test path that does not require
+OpenShift, Quay, Figma credentials, or access to the live model route. A
+`Makefile` creates a gitignored virtual environment, installs JupyterLab and
+the notebook package, builds/registers the labextension, and launches the
+blank notebook locally. The deterministic provider is explicitly documented as
+the reproducible control condition: it exercises the global conversation,
+one-cell-at-a-time materialization, localized companion surface, review/apply
+boundary, and branch rendering without pretending to be model inference.
+
+An opt-in `local-live` path accepts the same OpenAI-compatible endpoint
+contract used by RHOAI or a local model server. Provider failure remains a
+visible no-mutation state. This separates contribution and interaction
+evaluation from cluster access while preserving the same code path for the
+deployed condition. The local workflow is documented in
+`docs/LOCAL_DEVELOPMENT.md`.
