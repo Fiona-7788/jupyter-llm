@@ -62,8 +62,8 @@ Each branch should preserve:
 The intended product is a unified LLM–Jupyter stack. The LLM is not an
 adjacent chat surface: it proposes notebook-native implementation branches;
 the notebook Model preserves their state and provenance; the Controller
-governs approval and execution; and the Figma-derived View makes parallel
-experiments and outcomes legible to the user.
+governs approval and execution; and the deployed JupyterLab View makes
+parallel experiments and outcomes legible to the user.
 
 The design question is not only where the AI appears in the notebook. It is how the notebook lets a user explore several viable implementations without losing context, reproducibility, or control.
 

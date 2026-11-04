@@ -1,8 +1,8 @@
 """LLM provider boundary for the AI-first notebook Model.
 
 Providers return structured proposals. They do not render widgets, mutate
-notebook state, or execute generated code. That keeps the Figma-derived View
-stable while model providers and controller orchestration evolve.
+notebook state, or execute generated code. That keeps the notebook View stable
+while model providers and controller orchestration evolve.
 """
 
 from __future__ import annotations

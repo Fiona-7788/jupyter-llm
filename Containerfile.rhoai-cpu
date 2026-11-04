@@ -18,7 +18,6 @@ WORKDIR /tmp/ai-first-notebook
 COPY pyproject.toml ./
 COPY jupyter_ai_first ./jupyter_ai_first
 COPY notebooks /opt/app-root/share/ai-first-notebook/notebooks
-COPY shared /opt/app-root/share/ai-first-notebook/shared
 COPY labextension/jupyter_ai_first_labextension/labextension /opt/app-root/share/jupyter/labextensions/jupyter-ai-first-labextension
 
 RUN python3 -m pip install --no-cache-dir \

@@ -17,8 +17,8 @@ ordinary Jupyter execution, editing, output, and provenance semantics.
    notebook before changing the container image.
 6. Record meaningful interaction or evaluation changes in `RESEARCH_JOURNAL.md`.
 
-Do not commit model credentials, OpenShift tokens, Figma tokens, `.env` files,
-cluster Secrets, or generated dependency directories. Runtime credentials are
+Do not commit model credentials, OpenShift tokens, `.env` files, cluster
+Secrets, or generated dependency directories. Runtime credentials are
 provided through OpenShift Secrets. The RHOAI deployment is described in
 `deploy/rhoai/`.
 

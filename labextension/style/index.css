@@ -22,7 +22,7 @@
   box-shadow: 0 2px 8px rgba(31, 45, 61, .06);
 }
 
-/* The Figma condition owns the supervisory chrome. Once a proposal is
+/* The supervisory chrome is part of the deployment UI. Once a proposal is
    materialized, the underlying Jupyter cells become the primary surface again
    so editing, selection, outputs, and execution remain notebook-native. */
 .aif-notebook-host.aif-awaiting-prompt .jp-Cell { display: none !important; }

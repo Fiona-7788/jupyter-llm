@@ -313,7 +313,7 @@ class BranchNotebookModel:
         }
 
     def view_state(self) -> dict[str, Any]:
-        """Return the read-only projection consumed by the Figma-derived view."""
+        """Return the read-only projection consumed by the notebook view."""
 
         return {
             "experiment": self.experiment.to_dict() if self.experiment else None,
@@ -390,8 +390,8 @@ class BranchNotebookView:
         )
 
     @staticmethod
-    def render_figma_html(state: dict[str, Any], status: str = "") -> str:
-        """Render the selected Figma exploration screen as notebook HTML."""
+    def render_notebook_html(state: dict[str, Any], status: str = "") -> str:
+        """Render the deployment notebook UI as notebook HTML."""
 
         experiment = state.get("experiment")
         plan = state.get("plan")
@@ -506,7 +506,7 @@ class BranchNotebookController:
         return self.model.execute_selected()
 
     def mount_minimalist(self) -> "BranchNotebookController":
-        """Mount the selected Figma minimalist storyboard in a notebook.
+        """Mount the minimalist global-prompt notebook UI.
 
         The first state intentionally contains only the Jupyter top bar and a
         single global prompt. Real ipywidgets are placed inside the prompt
@@ -737,7 +737,7 @@ class BranchNotebookController:
         def render() -> None:
             with output:
                 output.clear_output(wait=True)
-                display(HTML(self.view.render_figma_html(self.model.view_state(), self.status)))
+                display(HTML(self.view.render_notebook_html(self.model.view_state(), self.status)))
 
         def update_status(message: str, color: str = "#5b4bb7") -> None:
             self.status = message

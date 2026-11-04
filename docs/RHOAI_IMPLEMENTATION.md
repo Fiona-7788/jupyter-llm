@@ -77,8 +77,8 @@ AI_FIRST_MODEL_API_KEY=<injected-at-runtime>
 
 The deterministic provider remains the default until the endpoint and
 credential are explicitly configured. This preserves a reproducible control
-condition while allowing the same Figma-derived View and notebook Controller
-to be tested against the live RHOAI model.
+condition while allowing the same notebook View and Controller to be tested
+against the live RHOAI model.
 
 For this project, the dedicated service manifest is
 `deploy/rhoai/inference.yaml`. It creates a separate
@@ -119,7 +119,7 @@ AI_FIRST_MODEL_API_KEY=<workbench-secret-or-token>
 ```
 
 The endpoint is optional during local prototyping. Without it, the deterministic
-mock path remains available for Figma and interaction studies.
+mock path remains available for notebook interaction studies.
 
 ## Model portability evaluation
 

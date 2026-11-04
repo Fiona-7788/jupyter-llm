@@ -1017,3 +1017,21 @@ refinement safety, latency, and branch quality across models. The local and
 RHOAI provider paths now share this boundary; the live image update is pinned
 to Quay digest
 `sha256:85a284b64f6aac5082745735111bebf6b63f2697d515546ed55ff4ba5e351f7a`.
+
+## 2026-11-04 — Runtime boundary removed from design tooling
+
+Figma is now historical design input only. The active repository no longer
+contains the Figma plugin, REST client, recovery scripts, design binary, shared
+design specifications, Figma credentials, or Figma package discovery. The
+notebook renderer is named and documented as the deployed JupyterLab View, and
+the RHOAI image build copies only the notebook package, notebooks, and compiled
+labextension. The deployment init container no longer seeds design artifacts.
+
+The first cleanup image was built for the wrong local architecture and was not
+rolled out. It was replaced by an explicit `linux/amd64` build, verified in
+Quay, and deployed successfully. The running workbench is pinned to
+`sha256:bed54a530ba1abac1abb89c31fc0028f72d7b9f0c897a139dc75d4244c9f0f10`.
+Inside the running container, `jupyter_ai_first` is present, `figma_api` is
+absent, and the bundled shared-design directory is absent. The local test
+suite passes 20 tests. Historical Figma references remain in this journal only
+to preserve the research provenance of the visual decision.

@@ -1,8 +1,8 @@
 """Inspectable branch primitives for the AI-first notebook experiment.
 
 This module deliberately models the interaction before it chooses a JupyterLab
-extension or a particular model provider. It gives the Figma storyboards and
-the notebook prototype the same vocabulary: a prompt becomes an experiment,
+extension or a particular model provider. It gives the notebook UI and the
+controller the same vocabulary: a prompt becomes an experiment,
 an experiment contains implementation branches, and a branch contains
 generated cells with explicit dependencies and status.
 """

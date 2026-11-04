@@ -133,7 +133,7 @@ class AIFirstAssistant:
 
         The current implementation is deterministic so the interaction can be
         studied without a model endpoint. A future planner can replace
-        ``BranchExperiment.mock`` while preserving the notebook/Figma contract.
+        ``BranchExperiment.mock`` while preserving the notebook contract.
         """
 
         experiment = BranchExperiment.mock(request)
@@ -173,7 +173,7 @@ class AIFirstAssistant:
                 "Render the strongest patterns with a written explanation.",
             ],
         }
-        return BranchNotebookView.render_figma_html(model.view_state())
+        return BranchNotebookView.render_notebook_html(model.view_state())
         # Retained below as a compact fallback reference for earlier artifacts.
         branches = "".join(
             """
@@ -403,7 +403,7 @@ class AIFirstAssistant:
         parallel_branches: bool = False,
         context_names: list[str] | None = None,
     ) -> Any:
-        """Mount the Figma minimalist global-prompt storyboard.
+        """Mount the minimalist global-prompt notebook UI.
 
         This is the primary visual condition for the notebook experiment. It
         starts with one prompt and progressively reveals cells and branches.

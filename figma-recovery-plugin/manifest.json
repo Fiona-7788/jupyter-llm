@@ -1,9 +1,0 @@
-{
-  "name": "AI-first Notebook Renderer",
-  "id": "ai-first-notebook-local",
-  "api": "1.0.0",
-  "editorType": ["figma"],
-  "main": "recovery.js",
-  "documentAccess": "dynamic-page"
-}
-

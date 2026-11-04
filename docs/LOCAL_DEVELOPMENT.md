@@ -85,8 +85,8 @@ The extension source is in `labextension/src/index.ts` and
 
 ## Contributor boundaries
 
-Local contributors do not need an OpenShift login, a Quay credential, a Figma
-token, or the production model-serving endpoint for deterministic UI work.
-Cluster access is needed only when validating the RHOAI image, dedicated
-inference route, or deployed end-to-end condition. Deployment credentials are
-runtime-only and are not part of the repository.
+Local contributors do not need an OpenShift login, a Quay credential, or the
+production model-serving endpoint for deterministic UI work. Cluster access is
+needed only when validating the RHOAI image, dedicated inference route, or
+deployed end-to-end condition. Deployment credentials are runtime-only and are
+not part of the repository.

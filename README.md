@@ -2,27 +2,18 @@
 
 An experimental research prototype for exploring an AI-first computational notebook.
 
-The repository currently contains two surfaces driven by the same interface specification:
+The repository contains the deployable notebook UI and its provider-independent
+controller/model boundary:
 
 - `jupyter_ai_first/`: a small notebook-side assistant with plan, approval, execution, and rendering primitives.
 - `jupyter_ai_first/mvc.py`: the MVC implementation of the global-prompt branching condition; its model records state/events, its view renders branch cards, and its controller binds notebook actions.
 - `jupyter_ai_first/providers.py`: the provider-independent structured proposal boundary for the deterministic baseline and OpenAI-compatible LLM endpoints.
-- `figma-plugin/`: a development Figma plugin that turns the shared spec into editable Figma frames.
-- `shared/ai_first_spec.json`: the first screen specification to use as our design source of truth.
-- `shared/figma_reference.json`: the visual reference extracted from the accessible team library.
-- `shared/ai_first_iterations.json`: four alternative notebook/LLM interaction models for the first UI experiment.
-- `scripts/bridge_server.py`: a local read-only bridge that lets the Figma plugin fetch the latest spec.
-- `figma_api/` and `scripts/figma_rest.py`: environment-based Figma REST integration for inspecting files and posting explicit comments.
 - `notebooks/ai_first_blank.ipynb`: the primary empty entry condition; the global prompt appears before any notebook cells.
 - `notebooks/ai_first_walkthrough.ipynb`: a runnable research appendix containing the earlier cell-based walkthrough.
 - `RESEARCH_PROTOCOL.md`: the PhD-oriented research question, conditions, event schema, and evaluation measures.
 - `deploy/rhoai/`: isolated OpenShift build and Notebook manifests for the verified RHOAI CPU workbench.
 
 ## Quick start
-
-In Figma Desktop, import the development plugin from `figma-plugin/manifest.json`, then run it in a file. The plugin bundles the saved specifications and does not require a bridge server, MCP connection, or localhost permission.
-
-Rendered experiment artifacts are placed on a dedicated Figma page named `AI-first / Experiment`, so the existing team-library page remains unchanged. **Render in Figma** creates the four overview alternatives; **Render storyboards** creates the five-step, click-through workflows for each alternative.
 
 For contributors, the complete notebook interaction can be tested locally
 without OpenShift, Quay, or model credentials. The local control condition
@@ -38,26 +29,6 @@ See [Local development](docs/LOCAL_DEVELOPMENT.md) for the deterministic
 control condition, optional OpenAI-compatible endpoint, extension rebuild loop,
 and contributor boundaries. OpenShift is required only for RHOAI image,
 inference-route, and deployed end-to-end validation.
-
-## Figma REST API integration
-
-Set a new, least-privileged token locally. Do not pass it as a command-line argument or send it in chat:
-
-```bash
-export FIGMA_ACCESS_TOKEN='your-new-token'
-python3 scripts/figma_rest.py me
-python3 scripts/figma_rest.py team-files 1684836368137311654
-python3 scripts/figma_rest.py metadata 'https://www.figma.com/design/<file-key>/...'
-python3 scripts/figma_rest.py file 'https://www.figma.com/design/<file-key>/...'
-```
-
-If the workspace process does not inherit your shell environment, create a local `.env` file at the repository root instead. It is gitignored; never send its contents in chat:
-
-```text
-FIGMA_ACCESS_TOKEN=your-new-token
-```
-
-The client supports file/node inspection, rendered image URLs, comments, and explicit comment posting. General canvas node creation remains in the Figma plugin because the REST API does not expose the same general document-editing surface as the Plugin API.
 
 Set `AI_FIRST_MODEL_ENDPOINT`, `AI_FIRST_MODEL_NAME`, and
 `AI_FIRST_MODEL_API_KEY` to enable a live OpenAI-compatible chat-completions
@@ -76,12 +47,15 @@ This is intentionally not a full notebook replacement. The first slice tests the
 4. Receive a rendering and a documented trace.
 5. Inspect implementation details only when needed.
 
-The first design-space study renders four alternatives: an inline cell companion, a persistent sidecar copilot, an intent-first command bar, and an evidence/decision trace. Each alternative also has a five-state storyboard flow: notebook entry, intent stated, plan reviewed, execution approved, and result inspected.
+The research history includes an earlier design-space study of inline cell
+companions, sidecar copilots, intent-first command bars, and evidence traces.
+That study informed the implementation; it is not a runtime dependency or a
+contributor workflow.
 
 The selected implementation unifies the LLM with the notebook interaction:
 the LLM proposes multiple implementation branches, the notebook Model
 preserves their cells and provenance, the Controller governs approval and
-execution, and the Figma-derived View makes parallel experiments and their
+execution, and the deployed JupyterLab View makes parallel experiments and their
 outcomes visible. The branch count is not fixed at two: one selected input
 context can fan out to N branches, and the controller can execute all of them
 or a selected subset in isolated kernels. The default control surface only
@@ -108,7 +82,7 @@ uses the RHOAI 3.5 **Jupyter | Minimal | CPU | Python 3.12** image verified in
 a supported deterministic control condition for contributor development and
 interaction evaluation. OpenShift AI is the deployment and live-provider
 validation environment. The current research condition is the minimalist
-global-prompt storyboard: the prompt materializes inspectable cells one at a
+global-prompt notebook UI: the prompt materializes inspectable cells one at a
 time, followed by explicit approval, localized refinement, selection, and fork
 actions. GitHub publication is milestone-based and manual; the project is not
 pushed automatically.
