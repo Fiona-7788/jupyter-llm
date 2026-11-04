@@ -25,7 +25,7 @@ local:
 	$(VENV_BIN)/$(JUPYTER) lab notebooks/ai_first_blank.ipynb
 
 local-live:
-	AI_FIRST_DISABLE_DETERMINISTIC=true $(VENV_BIN)/$(JUPYTER) lab notebooks/ai_first_blank.ipynb
+	if test -f .env; then set -a; . ./.env; set +a; fi; AI_FIRST_DISABLE_DETERMINISTIC=true $(VENV_BIN)/$(JUPYTER) lab notebooks/ai_first_blank.ipynb
 
 clean-local:
 	rm -rf $(VENV)
