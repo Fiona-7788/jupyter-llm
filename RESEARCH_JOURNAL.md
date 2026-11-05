@@ -1035,3 +1035,14 @@ Inside the running container, `jupyter_ai_first` is present, `figma_api` is
 absent, and the bundled shared-design directory is absent. The local test
 suite passes 20 tests. Historical Figma references remain in this journal only
 to preserve the research provenance of the visual decision.
+
+## 2026-11-04 — MaaS credential refresh
+
+The deployed global prompt reported HTTP 401 from the dedicated MaaS route.
+Read-only checks confirmed that the model service, route, subscription, and
+auth policy were healthy; the namespace credential had expired or been
+revoked. After authenticating as the authorized `JayDi11a` identity, the
+runtime-only notebook Secret was rotated without recording its value. The
+notebook pod was restarted and verified from inside the workbench: both the
+model listing and chat-completions endpoints returned HTTP 200. The
+credential-bearing Kubernetes apply annotation was removed after rotation.
