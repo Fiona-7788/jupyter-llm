@@ -1190,18 +1190,23 @@ measured rate.
   and median options failed with `TypeError` on the string column. This is the
   kind of difference the user could not see from the labels alone.
 - "deal with the missing city values": 3 of 4 options came back as
-  `fillna(..., inplace=True)`, which fails the declared-output contract (see the
+  `inplace=True` calls on `df['city']` (two `fillna`, one `interpolate`) that
+  never assign `df`, so they fail the declared-output contract (see the
   2026-11-11 limitations). Those cards show the reason and fall back to an
   answered request.
 
 ### Browser test (JupyterLab, deterministic planner + Ollama for refine)
-- A scripted run against a 3,000-row `data` and a user-authored
-  `df = data.copy()` cell, plus a manual check: "handle the missing values"
-  showed 4 cards side by side (3 in the first row, 1 wrapped). Two cards
-  previewed, on a random 1,000-row sample, and two showed the `TypeError`. The
-  cell stayed unchanged until an option was chosen.
+- Scripted run against a 3,000-row `data` and a user-authored
+  `df = data.copy()` cell: "handle the missing values" showed 4 cards side by
+  side (3 in the first row, 1 wrapped). Two cards previewed, on a random
+  1,000-row sample, and two showed the `TypeError`. The cell stayed unchanged
+  until an option was chosen.
 - "Use this option" showed the option's code as a revision; APPLY wrote it to
   the cell, and DISCARD on a later choice left the cell unchanged.
+- Fiona also checked the feature by hand and reported no problems.
+- Not resolved: at a 700 px wide window the cards stacked one per row, but each
+  was about 880 px tall. The cause was not investigated (it may be the layout
+  or the test setup).
 
 ### Open questions
 - The notebook kernel is busy while previews run (about 1 s here, at most
